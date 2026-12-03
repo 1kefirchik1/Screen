@@ -1,0 +1,49 @@
+name: Build PhoneCast
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Download scrcpy (includes adb)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R Genymobile/scrcpy -p "scrcpy-win64-*.zip" -D dl
+          Expand-Archive dl\scrcpy-win64-*.zip -DestinationPath dl\x
+          $src = (Get-ChildItem dl\x -Directory | Select-Object -First 1).FullName
+          Compress-Archive -Path "$src\*" -DestinationPath scrcpy.zip
+          Get-Item scrcpy.zip
+
+      - name: Publish exe
+        shell: pwsh
+        run: |
+          dotnet publish PhoneCast.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true -o out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneCast-windows
+          path: out/PhoneCast.exe
+
+      - name: Publish release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/PhoneCast.exe
