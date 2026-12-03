@@ -754,7 +754,7 @@ public partial class MainWindow : Window
         await Adb("-s", s, "shell", "mkdir", "-p", PhoneDir);
         foreach (var f in dlg.FileNames)
         {
-            Log($"Отправка: {Path.GetFileName(f)}…");
+            Log($"Отправка: {System.IO.Path.GetFileName(f)}…");
             var (_, o) = await Adb(3600000, "-s", s, "push", f, PhoneDir + "/");
             Log(o.Split('\n').LastOrDefault() ?? "");
         }
